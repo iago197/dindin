@@ -48,9 +48,16 @@ function vencer(E,I,pagas,antes=5,depois=15){const d=(k)=>{const t=new Date(I.ho
   for(const c of E.cartoes){const L=g.filter(o=>o.cartao===c.id);if(!L.length)continue;const v=faturaDatas(c,m).vence,k=c.id+'|'+m;if(v>=a&&v<=b&&!pagas[k]&&tot(L)>0)O.push({k,fatura:c.id,mes:m,d:c.n,data:v,v:tot(L)})}
   for(const o of g){if(o.cartao)continue;const dt=o.tipo==='fixo'?o.data:o.venc;if(!dt||(o.forma==='debito'&&dt<I.hoje)||(o.tipo==='avulso'&&dt<=I.hoje)||(o.tipo==='parcela'&&o.k===1&&dt<=I.hoje))continue;const k=o.id+'|'+m;if(dt>=a&&dt<=b&&!pagas[k])O.push({k,id:o.id,mes:m,d:o.d,cat:o.cat,data:dt,v:o.v,est:o.est})}}
  return O.sort((x,y)=>x.data<y.data?-1:1)}
+// tetos: cartão pela fatura aberta (tudo o que está nela); geral pelas compras do dia a dia feitas no mês
+const NIVEIS=[50,70,85,95,100],difDias=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
+function tetos(E,I){const h=I.hoje,O=[],por=(k,tipo,nome,mes,v,usado,ate,dias)=>{const pct=usado/v*100,falta=v-usado;O.push({k,tipo,nome,mes,v,usado,ate,dias,pct:usado>=v?Math.max(100,Math.floor(pct)):Math.max(0,Math.floor(pct)),falta,porDia:falta>0?Math.floor(falta/Math.max(1,dias)):0,nivel:NIVEIS.filter(n=>pct>=n).pop()||0})};
+ for(const c of E.cartoes)if(!c.arq&&c.teto>0){const m=faturaMes(c,h),f=faturaDatas(c,m).fecha;por(c.id,'cartao',c.n,m,c.teto,tot((I.g[m]||[]).filter(o=>o.cartao===c.id)),f,difDias(h,f))}
+ const g=E.marcas.find(x=>x.id==='teto-geral');if(g&&g.on&&g.v>0){const m=h.slice(0,7),u=E.itens.filter(x=>vivo(x)&&x.t==='g'&&(x.n||1)===1&&x.data.slice(0,7)===m).reduce((s,x)=>s+(x.estorno?-x.v:x.v),0),f=dataEm(m,31);por('geral','geral','Dia a dia',m,g.v,u,f,difDias(h,f)+1)}
+ return O}
 // metas: o guardado é a soma dos depósitos (retiradas são negativas)
 function meta(E,x,hoje){const L=E.deps.filter(d=>!d.del&&d.meta===x.id),tem=tot(L),falta=Math.max(0,x.v-tem),r={tem,falta,pct:x.v>0?Math.max(0,Math.min(100,Math.floor(tem/x.v*100))):0,ok:tem>=x.v,lista:[...L].sort((a,b)=>a.data<b.data?1:-1)};
  if(x.ate&&falta){const k=num(x.ate)-num(hoje.slice(0,7));r.meses=k;r.porMes=k>0?Math.ceil(falta/k):null}return r}
-G.MOTOR={meta,num,mes,soma,ultimo,dataEm,faturaMes,faturaDatas,regra,parcelas,valorFixo,indice,tot,resumo,media,mediaCats,previsao,historico,primeiro,andamento,vencer};
+const somaDia=(d,n)=>{const t=new Date(d+'T12:00');t.setDate(t.getDate()+n);return`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`};
+G.MOTOR={meta,tetos,somaDia,NIVEIS,num,mes,soma,ultimo,dataEm,faturaMes,faturaDatas,regra,parcelas,valorFixo,indice,tot,resumo,media,mediaCats,previsao,historico,primeiro,andamento,vencer};
 if(typeof module!=='undefined')module.exports=G.MOTOR;
 })(typeof window!=='undefined'?window:globalThis);

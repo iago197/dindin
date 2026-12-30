@@ -7,3 +7,5 @@ android/app/src/main/assets/public/
 android/capacitor-cordova-android-plugins/
 android/local.properties
 __pycache__/
+*firebase-adminsdk*.json
+*service-account*.json

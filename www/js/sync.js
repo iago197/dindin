@@ -36,7 +36,7 @@ function cria(o){const {fb,app}=o,auth=app.auth(),db=app.firestore(),FV=fb.fires
   let dentro=null;try{dentro=await prazo(raiz(t.eid).get({source:'server'}))}catch(e){if(!/permission/.test(e.code||''))throw e}
   if(!dentro){const b=db.batch();b.update(raiz(t.eid),{membros:FV.arrayUnion(uid),chave:h});if(t.tipo==='convite')b.delete(chave(h));await prazo(b.commit());dentro=await prazo(raiz(t.eid).get({source:'server'}))}
   return{eid:t.eid,rec:dentro.data().rec}}
- const api={st,pendentes:()=>S?pend().length:0,rec:()=>S?S.rec:'',
+ const api={st,pendentes:()=>S?pend().length:0,rec:()=>S?S.rec:'',eid:()=>S?S.eid:'',uid:()=>uid||'',token:()=>auth.currentUser?auth.currentUser.getIdToken():Promise.reject(Error('login')),
   liga(s){S=s;st.fora=false;login().then(()=>{if(S===s)ouve()},()=>{tempo=setTimeout(()=>S===s&&api.liga(s),20000);st.ligado=true;st.rede=false;o.mudou()})},
   envia(){clearTimeout(tempo);tempo=setTimeout(envia,400)},para,
   cria:seguro(async()=>{await login();const u=await prazo(unico().get({source:'server'}));if(u.exists)throw new Falha('Já existe um espaço de vocês. Entre com um convite ou com o código de recuperação.');const eid=codigo(24),rec=codigo(20),b=db.batch();b.set(raiz(eid),{membros:[uid],rec,criado:FV.serverTimestamp()});b.set(unico(),{eid});b.set(chave(await resumo(rec)),{eid,tipo:'rec'});await prazo(b.commit());S={eid,rec,ate:0,env:{}};st.fora=false;guarda();ouve()}),

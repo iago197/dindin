@@ -1,5 +1,5 @@
 // Armazenamento no aparelho, compartilhamento de arquivos e botão voltar.
-(function(G){const CH='dindin.estado',cap=()=>!!(G.Capacitor&&G.Capacitor.isNativePlatform&&G.Capacitor.isNativePlatform()),pl=n=>G.Capacitor&&G.Capacitor.Plugins&&G.Capacitor.Plugins[n];let tela,leitor;
+(function(G){const CH='dindin.estado',cap=()=>!!(G.Capacitor&&G.Capacitor.isNativePlatform&&G.Capacitor.isNativePlatform()),pl=n=>G.Capacitor&&G.Capacitor.Plugins&&G.Capacitor.Plugins[n];let tela,leitor,ouvindo=false;
 const b64=t=>{let s='';const a=new TextEncoder().encode(t);for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode(...a.subarray(i,i+8192));return btoa(s)};
 const abre=t=>{try{const o=t?JSON.parse(t):null;return o&&Array.isArray(o.itens)?o:null}catch(e){return null}};
 const SY='dindin.sync';
@@ -19,5 +19,11 @@ G.NATIVO={cap,
  // foto da nota: reduz, lê no aparelho e apaga o temporário da câmera
  async leNota(arq){const im=await createImageBitmap(arq),k=Math.min(1,2200/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);im.close();try{if(!cap())throw Error('web');leitor=leitor||G.Capacitor.registerPlugin('Leitor');return(await leitor.ler({dados:c.toDataURL('image/jpeg',.9).split(',')[1]})).linhas}finally{this.limpaFotos()}},
  async limpaFotos(){if(!cap())return;try{const F=pl('Filesystem'),r=await F.readdir({path:'Pictures',directory:'EXTERNAL'});for(const f of r.files)await F.deleteFile({path:'Pictures/'+f.name,directory:'EXTERNAL'}).catch(()=>{})}catch(e){}},
+ // aviso na hora (teto). Também sem valores
+ async avisa(id,titulo,texto){const P=pl('LocalNotifications');if(!cap()||!P)return;try{if((await P.checkPermissions()).display!=='granted')return;await P.createChannel({id:'teto',name:'Teto de gastos',importance:5});await P.schedule({notifications:[{id,channelId:'teto',title:titulo,body:texto}]})}catch(e){}},
+ async permite(){const P=pl('LocalNotifications');if(!cap()||!P)return true;try{return(await P.requestPermissions()).display==='granted'}catch(e){return false}},
+ // registra este celular para receber avisos com o app fechado
+ async push(token,chegou){const P=pl('PushNotifications');if(!cap()||!P||!G.PUSH||!G.PUSH.ligado)return;try{if((await P.checkPermissions()).receive!=='granted')return;if(!ouvindo){ouvindo=true;await P.addListener('registration',t=>token(t.value));await P.addListener('registrationError',()=>{});await P.addListener('pushNotificationReceived',m=>chegou(m.title||'',m.body||''));await P.createChannel({id:'teto',name:'Teto de gastos',importance:5})}await P.register()}catch(e){}},
+ fila(L){try{if(L)localStorage.setItem('dindin.fila',JSON.stringify(L));return JSON.parse(localStorage.getItem('dindin.fila')||'[]')}catch(e){return L||[]}},
  voltar(fn){const A=pl('App');if(cap()&&A)A.addListener('backButton',fn)},retomar(fn){const A=pl('App');if(cap()&&A)A.addListener('resume',fn);document.addEventListener('visibilitychange',()=>{if(!document.hidden)fn()})},sair(){const A=pl('App');if(A)A.minimizeApp()}};
 })(window);

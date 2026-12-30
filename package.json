@@ -1,10 +1,10 @@
 {
   "name": "dindin",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "private": true,
   "description": "DinDin: os gastos do casal, no mesmo lugar",
   "scripts": {
-    "test": "node --test testes/motor.test.js testes/calc.test.js testes/fatura.test.js"
+    "test": "node --test testes/motor.test.js testes/calc.test.js testes/fatura.test.js testes/teto.test.js testes/servidor.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
@@ -13,6 +13,7 @@
     "@capacitor/filesystem": "^7.0.0",
     "@capacitor/local-notifications": "^7.0.7",
     "@capacitor/preferences": "^7.0.0",
+    "@capacitor/push-notifications": "^7.0.7",
     "@capacitor/share": "^7.0.0"
   },
   "devDependencies": {
