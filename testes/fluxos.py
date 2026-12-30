@@ -39,12 +39,12 @@ with sync_playwright() as p:
     open('/tmp/ruim.json','w').write('{"a":1}');g.set_input_files('#arq','/tmp/ruim.json');g.wait_for_timeout(150);eq(len(E_(g)['itens']),len(antes['itens']),'arquivo ruim não mexe');g.reload();g.wait_for_selector('nav');eq('Aluguel' in json.dumps(E_(g)),True,'persistiu')
     # telas com dados
     for t in('claro','escuro'):
-        g=pagina(b,estado(t));foto(g,'inicio_'+t);foto(g,'inicio_full_'+t,True);T(g,'[data-t=extrato]');foto(g,'extrato_'+t);T(g,'[data-t=graficos]');foto(g,'prev_'+t);foto(g,'prev_full_'+t,True);T(g,'[data-k=hist]');foto(g,'hist_'+t);foto(g,'hist_full_'+t,True);T(g,'[data-k=tudo]');T(g,'.col >> nth=1');foto(g,'hist_tudo_'+t);T(g,'[data-k=mes][data-a=por]');foto(g,'hist_mes_'+t)
+        g=pagina(b,estado(t));foto(g,'inicio_'+t);foto(g,'inicio_full_'+t,True);T(g,'[data-t=extrato]');foto(g,'extrato_'+t);T(g,'[data-t=previsao]');eq(g.locator('[data-t=historico]').count(),0,'histórico só no extrato');foto(g,'prev_'+t);foto(g,'prev_full_'+t,True);T(g,'[data-t=extrato]');T(g,'[data-t=historico]');foto(g,'hist_'+t);foto(g,'hist_full_'+t,True);T(g,'[data-k=tudo]');T(g,'.col >> nth=1');foto(g,'hist_tudo_'+t);T(g,'[data-k=mes][data-a=por]');foto(g,'hist_mes_'+t);T(g,'[data-a=volta]');eq(g.locator('.bh').count(),1,'voltar do histórico cai no extrato')
         T(g,'[data-t=contas]');foto(g,'contas_'+t);T(g,'.cc');foto(g,'fatura_'+t);T(g,'.li');foto(g,'item_'+t);D(g,'Editar');foto(g,'editar_'+t,True);T(g,'[data-a=volta]');T(g,'[data-a=volta]') if g.locator('nav').count()==0 else None
         T(g,'[data-t=inicio]') if g.locator('nav').count() else None;B(g,'Ver todas');foto(g,'metas_'+t);T(g,'.lm');foto(g,'meta_'+t);T(g,'[data-a=volta]');T(g,'[data-a=novameta]');foto(g,'novameta_'+t);T(g,'[data-a=fecha]');T(g,'[data-a=volta]');T(g,'.fab');foto(g,'novo_'+t);T(g,'[data-a=volta]');T(g,'[data-t=ajustes]');foto(g,'ajustes_'+t,True)
     for w in(320,360):
         g=pagina(b,estado(),w=w,h=640)
-        for s in('[data-t=extrato]','[data-t=graficos]','[data-k=hist]','[data-t=contas]','[data-k=fixos]','.fab'):T(g,s);larg(g,f'{w} {s}');foto(g,f'w{w}_'+''.join(c for c in s if c.isalnum()))
+        for s in('[data-t=extrato]','[data-t=historico]','[data-a=volta]','[data-t=previsao]','[data-t=contas]','[data-k=fixos]','.fab'):T(g,s);larg(g,f'{w} {s}');foto(g,f'w{w}_'+''.join(c for c in s if c.isalnum()))
         T(g,'[data-k=parc]');larg(g,f'{w} parc');T(g,'[data-a=volta]');T(g,'[data-t=inicio]');larg(g,f'{w} inicio');foto(g,f'w{w}_inicio')
     b.close()
 print('ok',OK[0]);print('\n'.join(ERR) or 'sem falhas')
