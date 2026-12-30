@@ -1,0 +1,6 @@
+{
+  "appId": "com.iagoanper.dindin",
+  "appName": "DinDin",
+  "webDir": "www",
+  "android": { "backgroundColor": "#EEF1F4", "adjustMarginsForEdgeToEdge": "force" }
+}
