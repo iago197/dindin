@@ -32,6 +32,7 @@ function resumo(I,m){const g=I.g[m]||[],e=I.e[m]||[],real=e.filter(o=>o.tipo!=='
  return{gastos:tot(g),entrou:tot(real),esperado:certas+Math.max(avu,est),temEst:est>0||certas+avu>tot(real),cats:Object.entries(cats).filter(c=>c[1]!==0).sort((a,b)=>b[1]-a[1]),lista:g,entradas:e}}
 // média do dia a dia: gastos avulsos dos últimos três meses fechados que têm registro
 function media(I){const v=[1,2,3].map(k=>(I.g[soma(I.cur,-k)]||[]).filter(o=>o.tipo==='avulso')).filter(L=>L.length).map(tot);return v.length?Math.max(0,Math.round(v.reduce((a,b)=>a+b,0)/v.length)):0}
+function mediaCats(I){const v=[1,2,3].map(k=>(I.g[soma(I.cur,-k)]||[]).filter(o=>o.tipo==='avulso')).filter(L=>L.length),c={};for(const L of v)for(const o of L)c[o.cat]=(c[o.cat]||0)+o.v;return Object.entries(c).map(([k,t])=>[k,Math.round(t/v.length)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1])}
 function previsao(I,n=12){const md=media(I);return Array.from({length:n},(_,i)=>{const m=soma(I.cur,i+1),g=I.g[m]||[],T=t=>tot(g.filter(o=>o.tipo===t)),fixos=T('fixo'),parc=T('parcela'),lanc=T('avulso'),dia=Math.max(md,lanc),r=resumo(I,m),tem=(I.e[m]||[]).length>0;
  return{mes:m,fixos,parc,lanc,certo:fixos+parc+lanc,dia,ent:tem?r.esperado:null,sobra:tem?r.esperado-fixos-parc-dia:null}})}
 function primeiro(I){const k=Object.keys(I.g).filter(m=>I.g[m].length&&m<=I.cur).sort();return k[0]||I.cur}
@@ -50,6 +51,6 @@ function vencer(E,I,pagas,antes=5,depois=15){const d=(k)=>{const t=new Date(I.ho
 // metas: o guardado é a soma dos depósitos (retiradas são negativas)
 function meta(E,x,hoje){const L=E.deps.filter(d=>!d.del&&d.meta===x.id),tem=tot(L),falta=Math.max(0,x.v-tem),r={tem,falta,pct:x.v>0?Math.max(0,Math.min(100,Math.floor(tem/x.v*100))):0,ok:tem>=x.v,lista:[...L].sort((a,b)=>a.data<b.data?1:-1)};
  if(x.ate&&falta){const k=num(x.ate)-num(hoje.slice(0,7));r.meses=k;r.porMes=k>0?Math.ceil(falta/k):null}return r}
-G.MOTOR={meta,num,mes,soma,ultimo,dataEm,faturaMes,faturaDatas,regra,parcelas,valorFixo,indice,tot,resumo,media,previsao,historico,primeiro,andamento,vencer};
+G.MOTOR={meta,num,mes,soma,ultimo,dataEm,faturaMes,faturaDatas,regra,parcelas,valorFixo,indice,tot,resumo,media,mediaCats,previsao,historico,primeiro,andamento,vencer};
 if(typeof module!=='undefined')module.exports=G.MOTOR;
 })(typeof window!=='undefined'?window:globalThis);

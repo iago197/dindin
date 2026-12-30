@@ -2,5 +2,14 @@
   "appId": "com.iagoanper.dindin",
   "appName": "DinDin",
   "webDir": "www",
-  "android": { "backgroundColor": "#EEF1F4", "adjustMarginsForEdgeToEdge": "force" }
+  "android": {
+    "backgroundColor": "#EEF1F4",
+    "adjustMarginsForEdgeToEdge": "force"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_dindin",
+      "iconColor": "#137A43"
+    }
+  }
 }

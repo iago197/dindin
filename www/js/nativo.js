@@ -14,5 +14,7 @@ G.NATIVO={cap,
  async apagar(){try{localStorage.removeItem(CH)}catch(e){}if(cap()&&pl('Preferences'))await pl('Preferences').remove({key:CH})},
  async compartilhar(nome,texto,tipo){if(cap()){const r=await pl('Filesystem').writeFile({path:nome,data:b64(texto),directory:'CACHE'});await pl('Share').share({title:nome,files:[r.uri]});return}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([texto],{type:tipo}));a.download=nome;a.click()},
+ // L: [{id,quando:Date,titulo,texto}]. Sem valores no aviso, porque ele aparece com a tela bloqueada
+ async avisos(L,pedir){const P=pl('LocalNotifications');if(!cap()||!P)return'web';try{const p=await P.getPending();if(p.notifications.length)await P.cancel({notifications:p.notifications.map(n=>({id:n.id}))});if(!L.length)return'ok';const st=(await (pedir?P.requestPermissions():P.checkPermissions())).display;if(st!=='granted')return'negado';await P.createChannel({id:'contas',name:'Lembretes',importance:4});await P.schedule({notifications:L.map(n=>({id:n.id,channelId:'contas',title:n.titulo,body:n.texto,schedule:n.todo?{on:n.todo,allowWhileIdle:true}:{at:n.quando,allowWhileIdle:true}}))});return'ok'}catch(e){return'erro'}},
  voltar(fn){const A=pl('App');if(cap()&&A)A.addListener('backButton',fn)},retomar(fn){const A=pl('App');if(cap()&&A)A.addListener('resume',fn);document.addEventListener('visibilitychange',()=>{if(!document.hidden)fn()})},sair(){const A=pl('App');if(A)A.minimizeApp()}};
 })(window);
