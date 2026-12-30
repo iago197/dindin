@@ -2,14 +2,36 @@ name: Gerar APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, v0.2]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
+  nuvem:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: pip install -q playwright
+      - name: Regras de acesso, sincronização e dois celulares
+        run: npx --yes firebase-tools@14 emulators:exec --project dindin-ad738 "node --test --test-concurrency=1 testes/nuvem.test.js && python3 testes/dois.py"
+
   apk:
+    needs: nuvem
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -49,8 +71,8 @@ jobs:
         if: steps.chave.outputs.tem == 'sim'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1.${{ github.run_number }}
-          name: DinDin 0.1.${{ github.run_number }}
+          tag_name: v0.2.${{ github.run_number }}
+          name: DinDin 0.2.${{ github.run_number }}
           make_latest: true
           body: |
             Baixe o **DinDin.apk** e abra no celular Android para instalar.

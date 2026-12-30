@@ -1,0 +1,68 @@
+rules_version = '2';
+// DinDin: um único espaço, só para quem entrou nele com convite ou código de recuperação.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function logado() { return request.auth != null; }
+    function eu() { return request.auth.uid; }
+    function raiz(e) { return /databases/$(db)/documents/espacos/$(e); }
+    function membro(e) { return logado() && eu() in get(raiz(e)).data.membros; }
+    function seraMembro(e) { return logado() && eu() in getAfter(raiz(e)).data.membros; }
+
+    // Só pode existir um espaço neste projeto.
+    match /unico/espaco {
+      allow get: if logado();
+      allow create: if seraMembro(request.resource.data.eid) && request.resource.data.keys().hasOnly(['eid']);
+      allow delete: if membro(resource.data.eid) && !existsAfter(raiz(resource.data.eid));
+    }
+
+    match /espacos/{e} {
+      allow get: if logado() && eu() in resource.data.membros;
+      allow create: if logado()
+        && request.resource.data.keys().hasOnly(['membros', 'rec', 'criado'])
+        && request.resource.data.membros == [eu()]
+        && !exists(/databases/$(db)/documents/unico/espaco)
+        && getAfter(/databases/$(db)/documents/unico/espaco).data.eid == e;
+      allow update: if logado() && (cuida() || entra(e));
+      allow delete: if logado() && resource.data.membros == [eu()];
+
+      // Quem já participa pode trocar os códigos e desligar celulares, nunca incluir alguém direto.
+      function cuida() {
+        return eu() in resource.data.membros
+          && request.resource.data.membros.size() > 0
+          && resource.data.membros.hasAll(request.resource.data.membros)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['membros', 'rec', 'conv']);
+      }
+      // Quem chega inclui só a si mesmo, com um código válido. O convite é gasto na mesma operação.
+      function entra(e) {
+        let caminho = /databases/$(db)/documents/chaves/$(request.resource.data.chave);
+        let c = get(caminho).data;
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['membros', 'chave'])
+          && request.resource.data.membros == resource.data.membros.concat([eu()])
+          && request.resource.data.membros.size() <= 10
+          && c.eid == e
+          && (c.tipo == 'rec' || (c.exp > request.time && !existsAfter(caminho)));
+      }
+
+      match /dados/{d} {
+        allow read: if membro(e);
+        allow create, update: if membro(e)
+          && request.resource.data.keys().hasOnly(['k', 'j', 'em', 'q', 's'])
+          && request.resource.data.k in ['pessoas', 'cats', 'cartoes', 'itens', 'metas', 'deps', 'marcas']
+          && request.resource.data.j is string && request.resource.data.j.size() < 50000
+          && request.resource.data.em is number
+          && request.resource.data.s == request.time;
+        allow delete: if membro(e);
+      }
+    }
+
+    // O nome do documento é o resumo (SHA-256) do código. Não dá para listar.
+    match /chaves/{h} {
+      allow get: if logado();
+      allow create: if seraMembro(request.resource.data.eid)
+        && (request.resource.data.keys().hasOnly(['eid', 'tipo']) && request.resource.data.tipo == 'rec'
+          || request.resource.data.keys().hasOnly(['eid', 'tipo', 'exp']) && request.resource.data.tipo == 'convite'
+            && request.resource.data.exp is timestamp && request.resource.data.exp < request.time + duration.value(48, 'h'));
+      allow delete: if logado() && (resource == null || membro(resource.data.eid) || (resource.data.tipo == 'convite' && seraMembro(resource.data.eid)));
+    }
+  }
+}

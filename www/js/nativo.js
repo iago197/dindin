@@ -2,7 +2,11 @@
 (function(G){const CH='dindin.estado',cap=()=>!!(G.Capacitor&&G.Capacitor.isNativePlatform&&G.Capacitor.isNativePlatform()),pl=n=>G.Capacitor&&G.Capacitor.Plugins&&G.Capacitor.Plugins[n];let tela;
 const b64=t=>{let s='';const a=new TextEncoder().encode(t);for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode(...a.subarray(i,i+8192));return btoa(s)};
 const abre=t=>{try{const o=t?JSON.parse(t):null;return o&&Array.isArray(o.itens)?o:null}catch(e){return null}};
+const SY='dindin.sync';
 G.NATIVO={cap,
+ async lerSync(){let t=null;try{t=localStorage.getItem(SY)}catch(e){}if(!t&&cap()&&pl('Preferences'))try{t=(await pl('Preferences').get({key:SY})).value}catch(e){}try{const s=t?JSON.parse(t):null;return s&&s.eid?s:null}catch(e){return null}},
+ gravarSync(s){try{if(s)localStorage.setItem(SY,JSON.stringify(s));else localStorage.removeItem(SY)}catch(e){}if(cap()&&pl('Preferences')){const p=pl('Preferences');(s?p.set({key:SY,value:JSON.stringify(s)}):p.remove({key:SY})).catch(()=>{})}},
+ async texto(t){if(cap())await pl('Share').share({text:t});else if(navigator.share)await navigator.share({text:t});else await navigator.clipboard.writeText(t)},
  cor(hex,claro){if(cap())try{tela=tela||G.Capacitor.registerPlugin('Tela');tela.cor({hex,claro}).catch(()=>{})}catch(e){}},
  // duas cópias no aparelho; vale a mais recente que estiver inteira
  async ler(){let a=null,b=null;try{a=abre(localStorage.getItem(CH))}catch(e){}if(cap()&&pl('Preferences'))try{b=abre((await pl('Preferences').get({key:CH})).value)}catch(e){}return a&&b?((b.salvo||0)>(a.salvo||0)?b:a):a||b},
