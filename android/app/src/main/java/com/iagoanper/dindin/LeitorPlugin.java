@@ -54,6 +54,7 @@ public class LeitorPlugin extends Plugin {
                 o.put("y", r.top);
                 o.put("w", r.width());
                 o.put("h", r.height());
+                o.put("a", Math.round(linha.getAngle() * 100) / 100.0);
                 lista.put(o);
             }
         }
