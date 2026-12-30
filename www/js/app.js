@@ -20,7 +20,7 @@ const LEM={contas:false,antes:1,hora:'09:00',diario:false,horad:'20:00',teto:nul
 // completa o que falta e traz dados da 0.1
 function arruma(e){const n=Object.assign(novoEstado(),e);if(n.pagas){for(const k in n.pagas)if(!n.marcas.some(x=>x.id===k))n.marcas.push({id:k,on:true,em:+n.pagas[k]||1,q:n.eu});delete n.pagas}n.cfg.lem={...LEM,...n.cfg.lem};return n}
 let fila=Promise.resolve();
-function salvar(){E.salvo=Date.now();I=M.indice(E,hoje());const c=JSON.parse(JSON.stringify(E));fila=fila.then(()=>N.gravar(c)).then(ok=>{if(!ok)toast('Não consegui salvar. Libere espaço no celular.')});if(Y)Y.envia();agenda();vigia()}
+function salvar(remoto){E.salvo=Date.now();I=M.indice(E,hoje());const c=JSON.parse(JSON.stringify(E));fila=fila.then(()=>N.gravar(c)).then(ok=>{if(!ok)toast('Não consegui salvar. Libere espaço no celular.')});if(Y)Y.envia();agenda();vigia(remoto===true)}
 // avisos de vencimento: refeitos a cada mudança, sempre a partir dos dados atuais
 let ta;function agenda(){clearTimeout(ta);ta=setTimeout(()=>N.avisos(avisos(),false),1500)}
 function avisos(){const l=E.cfg.lem,L=[],[h,m]=(l.hora||'09:00').split(':').map(Number),ag=new Date();if(l.contas){const D={};for(const o of M.vencer(E,I,pagas(),0,31))(D[o.data]=D[o.data]||[]).push(o.fatura?'Fatura '+o.d:o.d||cat(o.cat).n);for(const d of Object.keys(D).sort()){const q=new Date(d+'T00:00');q.setDate(q.getDate()-l.antes);q.setHours(h,m,0,0);if(q<=ag||L.length>=40)continue;L.push({id:1000+L.length,quando:q,titulo:l.antes===0?'Vence hoje':l.antes===1?'Vence amanhã':`Vence em ${l.antes} dias`,texto:D[d].join(', ')})}}
@@ -30,8 +30,8 @@ const TX=(t,quem)=>{const alvo=t.tipo==='geral'?'Teto do dia a dia':'Cartão '+t
 let tv,tvEspera=0;const chaveT=t=>`tn|${t.k}|${t.mes}`,marcaT=t=>E.marcas.find(x=>x.id===chaveT(t));
 function gravaT(t,mudo){let x=marcaT(t);if(!x)E.marcas.push(x={id:chaveT(t),on:false});x.nivel=t.nivel;x.v=t.v;x.mudo=!!mudo;toca(x);vistoT(t)}
 const vistoT=t=>{const c=E.cfg.visto||{};E.cfg.visto={...Object.fromEntries(Object.entries(c).filter(([k])=>k.slice(-7)>=M.soma(I.cur,-1))),[chaveT(t)]:t.nivel}},avisaT=t=>{const[a,b]=TX(t);toast(a+'.');if(E.cfg.lem.teto)N.avisa(3000+M.NIVEIS.indexOf(t.nivel)+10*(M.tetos(E,I).findIndex(q=>q.k===t.k)+1),a,b)};
-// depois de mudança vinda do outro celular espera um pouco, porque lá o aviso já pode ter saído
-function vigia(remoto){if(remoto)tvEspera=Date.now()+(E.eu==='p1'?8000:16000);clearTimeout(tv);tv=setTimeout(confereT,Math.max(600,tvEspera-Date.now()))}
+// compra feita aqui avisa na hora; mudança vinda do outro celular espera um pouco, porque lá o aviso já pode ter saído
+function vigia(remoto){tvEspera=remoto?Date.now()+(E.eu==='p1'?8000:16000):0;clearTimeout(tv);tv=setTimeout(confereT,Math.max(600,tvEspera-Date.now()))}
 function confereT(){if(!E||!E.pessoas.length||E.cfg.quem)return;if(ligado()&&!Y.st.pronto&&Y.st.rede&&Date.now()-aberto<20000)return vigia(true);let mud=false;for(const t of M.tetos(E,I)){const x=marcaT(t);if(x&&x.v!==t.v){gravaT(t,true);mud=true;continue}if(t.nivel<=(x?x.nivel:0)){if(x&&x.nivel>((E.cfg.visto||{})[chaveT(t)]||0)){if(!PUSH.ligado&&!x.mudo&&x.q!==E.eu&&t.nivel===x.nivel)avisaT(t);vistoT({...t,nivel:x.nivel});mud=true}continue}gravaT(t);mud=true;avisaT(t);if(PUSH.ligado&&ligado())N.fila([...N.fila(),{q:Date.now(),tipo:t.tipo,nome:t.nome,nivel:t.nivel,pct:t.pct,quem:pes(E.eu)}])}if(mud){salvar();if(!digitando()&&!dlg.open&&V.t!=='lancar')pinta()}despacha()}
 let indo=false;async function despacha(){if(indo||!PUSH.ligado||!ligado())return;indo=true;try{let L=N.fila().filter(x=>Date.now()-x.q<432e5);while(L.length){const{q,...b}=L[0],r=await fetch(PUSH.url,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await Y.token()},body:JSON.stringify({...b,eid:Y.eid()})});if(!r.ok&&r.status!==400&&r.status!==403)break;L=N.fila().filter(x=>x.q!==q);N.fila(L)}N.fila(L)}catch(e){}finally{indo=false}}
 function registraPush(){if(!ligado()||!Y.uid())return;const k='push-'+Y.uid(),x=E.marcas.find(y=>y.id===k),poe=tok=>{let z=E.marcas.find(y=>y.id===k);if((z?z.tok||'':'')===tok)return;if(!z)E.marcas.push(z={id:k,on:false});z.tok=tok;toca(z);salvar()};if(E.cfg.lem.teto)N.push(poe,(a,b)=>N.avisa(3999,a,b));else if(x&&x.tok)poe('')}
@@ -231,7 +231,7 @@ let Y=null,adiado=false,regUid='';const aberto=Date.now();const ligado=()=>!!(Y&
 function textoNuvem(){if(!ligado())return'Ligar o outro celular';const s=Y.st,n=Y.pendentes();return!s.rede||!s.pronto?(n?`Sem conexão. ${n} para enviar`:'Conectando'):n?'Enviando':'Tudo atualizado'}
 async function nuvem(){if(Y)return Y;await SYNC.carrega();const fb=window.firebase,app=fb.apps.length?fb.app():fb.initializeApp(SYNC.CFG);if(location.hostname==='127.0.0.1'){app.auth().useEmulator('http://127.0.0.1:9099',{disableWarnings:true});app.firestore().useEmulator('127.0.0.1',8080)}
  return Y=SYNC.cria({fb,app,estado:()=>E,guarda:s=>N.gravarSync(s),mudou(){if(ligado()&&Y.st.pronto&&Y.uid()!==regUid){regUid=Y.uid();registraPush();despacha()}if(['espaco','ajustes'].includes(V.t)&&!dlg.open&&!digitando())pinta()},
-  recebeu(n,quem){const t=quem&&quem!==E.eu&&pes(quem);tvEspera=Date.now()+(E.eu==='p1'?8000:16000);salvar();if(E.pessoas.length){if(E.cfg.quem&&!dlg.open){pinta(true);dQuem()}else repinta()}if(t)toast(`${t} atualizou os lançamentos.`)}})}
+  recebeu(n,quem){const t=quem&&quem!==E.eu&&pes(quem);salvar(true);if(E.pessoas.length){if(E.cfg.quem&&!dlg.open){pinta(true);dQuem()}else repinta()}if(t)toast(`${t} atualizou os lançamentos.`)}})}
 const digitando=()=>/^(INPUT|SELECT)$/.test((document.activeElement||{}).tagName||'');
 // não mexe na tela enquanto a pessoa preenche algo
 function repinta(){if(V.t==='lancar'||V.t==='importar'||dlg.open||digitando()){adiado=true;return}adiado=false;if((V.t==='meta'&&(!met(V.k)||met(V.k).del))||(V.t==='fatura'&&!cart(V.k)))return volta();pinta()}
@@ -317,6 +317,6 @@ document.addEventListener('change',ev=>{const t=ev.target,d=t.dataset;if(d.lem){
  else if(d.pes){const v=t.value.trim();if(!v){t.value=pes(d.pes);return}const w=E.pessoas.find(p=>p.id===d.pes);w.n=v;toca(w);salvar();toast('Nome salvo.')}
  else if(d.h){V[d.h]=t.value;V.sel=null;if(V.per==='livre'&&V.de&&V.ate&&V.de>V.ate){const a=V.de;V.de=V.ate;V.ate=a}pinta()}});
 N.voltar(()=>{if(dlg.open){if(dlg.querySelector('[data-a=fecha]'))fechaD()}else if(V.t==='inicio'&&!pilha.length)N.sair();else volta()});
-addEventListener('online',()=>{if(Y)Y.envia();despacha()});N.retomar(()=>{if(Y)Y.envia();despacha();if(E&&I)vigia();if(E&&I&&I.hoje!==hoje()){I=M.indice(E,hoje());if(V.t!=='lancar'&&!dlg.open)pinta()}});
+addEventListener('online',()=>{if(Y)Y.envia();despacha()});N.retomar(()=>{if(Y)Y.envia();despacha();if(E&&I)vigia(ligado());if(E&&I&&I.hoje!==hoje()){I=M.indice(E,hoje());if(V.t!=='lancar'&&!dlg.open)pinta()}});
 (async()=>{const e=await N.ler();E=e?arruma(e):novoEstado();const lm=Date.now()-30*864e5;for(const k of['itens','metas','deps'])E[k]=E[k].filter(x=>!x.del||x.del>lm);I=M.indice(E,hoje());tema();pinta(true);const s=await N.lerSync();if(s){try{(await nuvem()).liga(s)}catch(e){}if(E.cfg.quem)dQuem()}vigia(!!s);setTimeout(ofereceT,1200)})();
 })();
