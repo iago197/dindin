@@ -23,6 +23,7 @@ with sync_playwright() as p:
     eq('Deve sobrar' in tx(g) and 'R$ 6.500,00' in tx(g),True,'sobra com estimativa')
     # troca de valor do fixo só no mês e daqui em diante
     T(g,'[data-t=contas]');T(g,'[data-k=fixos]');T(g,'.li');D(g,'Editar');val(g,'260000');B(g,'Salvar');D(g,'em diante');f=E_(g)['itens'][0];eq(f['vs'][-1]['v'],260000,'valor novo');T(g,'.li');D(g,'Editar');val(g,'270000');B(g,'Salvar');D(g,'Só em');f=E_(g)['itens'][0];eq(f['exc'],{'2027-01':{'v':270000}},'só no mês')
+    a0=E_(g)['itens'][0];T(g,'.li');D(g,'Editar');val(g,'999900');g.fill('#fd','Outro');B(g,'Salvar');T(g,'dialog [data-a=fecha]');T(g,'[data-a=volta]');B(g,'Adicionar conta fixa');val(g,'100');T(g,'.ct');T(g,'[data-a=forma][data-k=pix]');B(g,'Salvar');eq(E_(g)['itens'][0],a0,'desistir da edição não muda nada')
     # antecipar
     T(g,'[data-k=cartoes]');T(g,'.pa:has-text("Lazer")');D(g,'Antecipar');D(g,'Salvar');x=E_(g)['itens'][1];eq((x['antec']['mes'],x['antec']['v']),('2027-02',120000),'antecipação');
     # metas
