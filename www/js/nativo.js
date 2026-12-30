@@ -1,5 +1,5 @@
 // Armazenamento no aparelho, compartilhamento de arquivos e botão voltar.
-(function(G){const CH='dindin.estado',cap=()=>!!(G.Capacitor&&G.Capacitor.isNativePlatform&&G.Capacitor.isNativePlatform()),pl=n=>G.Capacitor&&G.Capacitor.Plugins&&G.Capacitor.Plugins[n];let tela;
+(function(G){const CH='dindin.estado',cap=()=>!!(G.Capacitor&&G.Capacitor.isNativePlatform&&G.Capacitor.isNativePlatform()),pl=n=>G.Capacitor&&G.Capacitor.Plugins&&G.Capacitor.Plugins[n];let tela,leitor;
 const b64=t=>{let s='';const a=new TextEncoder().encode(t);for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode(...a.subarray(i,i+8192));return btoa(s)};
 const abre=t=>{try{const o=t?JSON.parse(t):null;return o&&Array.isArray(o.itens)?o:null}catch(e){return null}};
 const SY='dindin.sync';
@@ -16,5 +16,8 @@ G.NATIVO={cap,
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([texto],{type:tipo}));a.download=nome;a.click()},
  // L: [{id,quando:Date,titulo,texto}]. Sem valores no aviso, porque ele aparece com a tela bloqueada
  async avisos(L,pedir){const P=pl('LocalNotifications');if(!cap()||!P)return'web';try{const p=await P.getPending();if(p.notifications.length)await P.cancel({notifications:p.notifications.map(n=>({id:n.id}))});if(!L.length)return'ok';const st=(await (pedir?P.requestPermissions():P.checkPermissions())).display;if(st!=='granted')return'negado';await P.createChannel({id:'contas',name:'Lembretes',importance:4});await P.schedule({notifications:L.map(n=>({id:n.id,channelId:'contas',title:n.titulo,body:n.texto,schedule:n.todo?{on:n.todo,allowWhileIdle:true}:{at:n.quando,allowWhileIdle:true}}))});return'ok'}catch(e){return'erro'}},
+ // foto da nota: reduz, lê no aparelho e apaga o temporário da câmera
+ async leNota(arq){const im=await createImageBitmap(arq),k=Math.min(1,2200/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);im.close();try{if(!cap())throw Error('web');leitor=leitor||G.Capacitor.registerPlugin('Leitor');return(await leitor.ler({dados:c.toDataURL('image/jpeg',.9).split(',')[1]})).linhas}finally{this.limpaFotos()}},
+ async limpaFotos(){if(!cap())return;try{const F=pl('Filesystem'),r=await F.readdir({path:'Pictures',directory:'EXTERNAL'});for(const f of r.files)await F.deleteFile({path:'Pictures/'+f.name,directory:'EXTERNAL'}).catch(()=>{})}catch(e){}},
  voltar(fn){const A=pl('App');if(cap()&&A)A.addListener('backButton',fn)},retomar(fn){const A=pl('App');if(cap()&&A)A.addListener('resume',fn);document.addEventListener('visibilitychange',()=>{if(!document.hidden)fn()})},sair(){const A=pl('App');if(A)A.minimizeApp()}};
 })(window);
