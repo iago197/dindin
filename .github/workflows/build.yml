@@ -2,7 +2,7 @@ name: Gerar APK
 
 on:
   push:
-    branches: [main, v0.2]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
