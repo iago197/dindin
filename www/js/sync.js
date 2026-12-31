@@ -9,7 +9,7 @@ const resumo=async c=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-
 const did=(k,id)=>k+'_'+encodeURIComponent(id);
 class Falha extends Error{}
 // o: {fb, app, estado(), recebeu(qtd,quem), mudou(), guarda(S)}
-function cria(o){const {fb,app}=o,auth=app.auth(),db=app.firestore(),FV=fb.firestore.FieldValue,TS=fb.firestore.Timestamp;let S=null,uid=null,parar=[],enviando=false,tempo=null,vez=0,primeiro=null;
+function cria(o){const {fb,app}=o,auth=app.auth(),db=app.firestore(),FV=fb.firestore.FieldValue,TS=fb.firestore.Timestamp;let S=null,uid=null,parar=[],enviando=false,tempo=null,vez=0,primeiro=null;const cruzou=new Set;
  const st={ligado:false,pronto:false,rede:true,membros:0,fora:false,ultimo:0};
  const raiz=e=>db.collection('espacos').doc(e),chave=h=>db.collection('chaves').doc(h),unico=()=>db.collection('unico').doc('espaco');
  const prazo=(p,ms=20000)=>Promise.race([p,new Promise((_,e)=>setTimeout(()=>e(new Falha('Sem conexão com a internet. Tente de novo.')),ms))]);
@@ -18,10 +18,10 @@ function cria(o){const {fb,app}=o,auth=app.auth(),db=app.firestore(),FV=fb.fires
  async function login(){if(uid)return uid;await new Promise(r=>{const f=auth.onAuthStateChanged(()=>{f();r()})});if(!auth.currentUser)await prazo(auth.signInAnonymously());return uid=auth.currentUser.uid}
  const guarda=()=>o.guarda(S);
  function pend(){const E=o.estado(),L=[];for(const k of TIPOS)for(const x of E[k]||[])if((x.em||0)!==S.env[did(k,x.id)])L.push([k,x]);return L}
- async function envia(){clearTimeout(tempo);if(!S||!st.pronto||enviando)return;enviando=true;const v=vez;try{for(;;){const L=pend().slice(0,300);if(!L.length||v!==vez)break;const b=db.batch(),F=L.map(([k,x])=>{const d=did(k,x.id),em=x.em||0;b.set(raiz(S.eid).collection('dados').doc(d),{k,j:JSON.stringify(x),em,q:x.q||'',s:FV.serverTimestamp()});return[d,em]});await b.commit();if(v!==vez)break;for(const[d,em]of F)S.env[d]=em;st.ultimo=Date.now();guarda();o.mudou()}}
+ async function envia(){clearTimeout(tempo);if(!S||!st.pronto||enviando)return;enviando=true;const v=vez;try{for(;;){const L=pend().slice(0,300);if(!L.length||v!==vez)break;const b=db.batch(),F=L.map(([k,x])=>{const d=did(k,x.id),em=x.em||0;b.set(raiz(S.eid).collection('dados').doc(d),{k,j:JSON.stringify(x),em,q:x.q||'',s:FV.serverTimestamp()});return[d,em]});cruzou.clear();await b.commit();if(v!==vez)break;for(const[d,em]of F)if(!cruzou.has(d))S.env[d]=em;st.ultimo=Date.now();guarda();o.mudou()}}
   catch(e){if(v===vez){if(/permission/.test(e.code||''))reentra(v);else tempo=setTimeout(envia,15000)}}finally{enviando=false;if(v!==vez)envia()}}
  function recebe(docs){const E=o.estado();let n=0,quem='';for(const d of docs){const t=d.data({serverTimestamps:'none'});if(d.metadata.hasPendingWrites||!t.s||!TIPOS.includes(t.k))continue;S.ate=Math.max(S.ate||0,t.s.toMillis());let r;try{r=JSON.parse(t.j)}catch(e){continue}if(!r||r.id==null)continue;
-   const L=E[t.k],x=L.find(y=>y.id===r.id),le=x?x.em||0:-1,k=did(t.k,r.id);
+   const L=E[t.k],x=L.find(y=>y.id===r.id),le=x?x.em||0:-1,k=did(t.k,r.id);cruzou.add(k); // o que chega durante um envio vale mais que a resposta dele
    if(t.em>le||(t.em===le&&t.j>JSON.stringify(x))){if(x){for(const c in x)delete x[c];Object.assign(x,r)}else L.push(r);S.env[k]=t.em;n++;quem=r.q||quem}
    else S.env[k]=t.em===le&&t.j!==JSON.stringify(x)?-1:t.em}
   return[n,quem]}

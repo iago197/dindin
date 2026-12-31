@@ -4,7 +4,7 @@
   "private": true,
   "description": "DinDin: os gastos do casal, no mesmo lugar",
   "scripts": {
-    "test": "node --test testes/motor.test.js testes/calc.test.js testes/fatura.test.js testes/teto.test.js testes/servidor.test.mjs"
+    "test": "node --test testes/motor.test.js testes/calc.test.js testes/fatura.test.js testes/teto.test.js testes/servidor.test.mjs testes/ordem.test.js"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",

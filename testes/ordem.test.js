@@ -1,0 +1,10 @@
+// A alteração do outro chega enquanto o meu envio ainda espera resposta: a mais nova não pode se perder.
+const t=require('node:test'),A=require('node:assert/strict'),SYNC=require('../www/js/sync.js'),dorme=ms=>new Promise(r=>setTimeout(r,ms));
+function monta(x){const E={pessoas:[],cats:[],cartoes:[],itens:[x],metas:[],deps:[],marcas:[]},envios=[];let ouvinte;
+ const doc=d=>({id:d,onSnapshot(f){f({exists:true,data:()=>({membros:['u'],rec:'R'})});return()=>{}},collection:()=>({doc:i=>({id:i}),where:()=>({orderBy:()=>({onSnapshot:(o,f)=>{ouvinte=f;return()=>{}}})})})});
+ const db={collection:()=>({doc}),batch(){const L=[];return{set:(r,v)=>L.push([r.id,v]),commit:()=>new Promise(ok=>envios.push({L,ok}))}}},fs=()=>db;fs.FieldValue={serverTimestamp:()=>0};fs.Timestamp={fromMillis:m=>m};
+ const y=SYNC.cria({fb:{firestore:fs},app:{auth:()=>({currentUser:{uid:'u'},onAuthStateChanged(f){setTimeout(f);return()=>{}}}),firestore:fs},estado:()=>E,recebeu(){},mudou(){},guarda(){}});
+ const chega=L=>ouvinte({metadata:{fromCache:false},docChanges:()=>L.map(r=>({type:'modified',doc:{metadata:{hasPendingWrites:false},data:()=>({k:'itens',j:JSON.stringify(r),em:r.em,q:r.q,s:{toMillis:()=>1}})}}))});
+ y.liga({eid:'E',rec:'R',ate:0,env:{}});return{E,y,envios,chega}}
+for(const[nome,em]of[['mais antiga',90],['no mesmo instante',100]])t(`alteração ${nome} do outro cruza com o meu envio: a minha é reenviada`,async()=>{const m=monta({id:'i',v:7,em:100,q:'p2'});await dorme(20);m.chega([]);await dorme(20);A.equal(m.envios.length,1);m.chega([{id:'i',v:1,em,q:'p1'}]);m.envios[0].ok();await dorme(20);A.equal(m.envios.length,2,'reenviou');A.equal(JSON.parse(m.envios[1].L[0][1].j).v,7);m.envios[1].ok();await dorme(20);A.equal(m.envios.length,2,'e parou');A.equal(m.y.pendentes(),0);A.equal(m.E.itens[0].v,7);m.y.para()});
+t('alteração mais nova do outro cruza com o meu envio: fica a dele, sem reenviar',async()=>{const m=monta({id:'i',v:7,em:100,q:'p2'});await dorme(20);m.chega([]);await dorme(20);m.chega([{id:'i',v:1,em:200,q:'p1'}]);m.envios[0].ok();await dorme(20);A.equal(m.E.itens[0].v,1);A.equal(m.envios.length,1);A.equal(m.y.pendentes(),0);m.y.para()});
