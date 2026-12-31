@@ -47,8 +47,7 @@ const RAIZ=['inicio','extrato','previsao','contas'];
 function ir(t,p={}){if(RAIZ.includes(t))pilha=t==='inicio'?[]:[{t:'inicio'}];else pilha.push(V);V={t,...p};pinta(true)}
 function volta(){V=pilha.pop()||{t:'inicio'};F=null;pinta(true)}
 function pinta(topo){if(!E||!E.pessoas.length){app.className='cheio';app.innerHTML=T.boas();$('#nav').innerHTML='';return}
- const y=scrollY;app.className=RAIZ.includes(V.t)?'':'cheio';app.innerHTML=T[V.t]();$('#nav').innerHTML=RAIZ.includes(V.t)?nav():'';scrollTo(0,topo?0:y);document.querySelectorAll('.rol').forEach(r=>{const s=r.querySelector('.sel');r.scrollLeft=V.t==='historico'?r.scrollWidth:0;if(s&&V.sel!=null){const b=s.getBBox();r.scrollLeft=b.x-r.clientWidth/2}});
- if(topo&&V.t==='lancar'&&!F.id&&!F.v){const i=$('.valor');i&&i.focus()}}
+ const y=scrollY;app.className=RAIZ.includes(V.t)?'':'cheio';app.innerHTML=T[V.t]();$('#nav').innerHTML=RAIZ.includes(V.t)?nav():'';scrollTo(0,topo?0:y);document.querySelectorAll('.rol').forEach(r=>{const s=r.querySelector('.sel');r.scrollLeft=V.t==='historico'?r.scrollWidth:0;if(s&&V.sel!=null){const b=s.getBBox();r.scrollLeft=b.x-r.clientWidth/2}});}
 function nav(){const b=(t,i,n)=>`<button data-a="ir" data-t="${t}" ${V.t===t?'aria-current="page"':''}>${ic(i,24)}${n}</button>`;return`<nav>${b('inicio','home','Início')}${b('extrato','list','Extrato')}<button class="fab" data-a="novo" aria-label="Novo lançamento"><span>${ic('mais',26)}</span></button>${b('previsao','graf','Previsão')}${b('contas','cartao','Contas')}</nav>`}
 const cab=(t,x='')=>`<header class="topo"><button class="ib" data-a="volta" aria-label="Voltar">${ic('ant',26)}</button><h1>${t}</h1><span>${x}</span></header>`;
 const seg=(a,L,at)=>`<div class="seg">${L.map(([k,n])=>`<button data-a="${a}" data-k="${k}" aria-pressed="${k===at}">${n}</button>`).join('')}</div>`;

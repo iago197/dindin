@@ -6,7 +6,7 @@ tx=lambda g,s='#app':g.inner_text(s).replace('\xa0',' ')
 E_=lambda g:json.loads(g.evaluate('localStorage.getItem("dindin.estado")'))
 CAP='''window.A=[];Capacitor.isNativePlatform=()=>true;Capacitor.registerPlugin=()=>({cor:async()=>{}});Capacitor.Plugins=new Proxy({},{get:(t,k)=>k==='LocalNotifications'?{getPending:async()=>({notifications:[]}),cancel:async()=>{},requestPermissions:async()=>({display:window.NEGA?'denied':'granted'}),checkPermissions:async()=>({display:window.NEGA?'denied':'granted'}),createChannel:async()=>{},schedule:async o=>{A.push(...o.notifications.filter(n=>!n.schedule).map(n=>[n.title,n.body]))}}:k==='Preferences'?{get:async()=>({value:null}),set:async()=>{},remove:async()=>{}}:k==='App'?{addListener(){}}:undefined});'''
 def gasto(g,v,forma='cartao'):
-    T(g,'.fab');g.fill('#app .valor',v);T(g,'.ct:has-text("Lazer")');T(g,f'[data-a=forma][data-k={forma}]');B(g,'Salvar');g.clock.run_for(2500);g.wait_for_timeout(120)
+    T(g,'.fab');eq(g.evaluate('document.activeElement.matches("input,select")'),False,'abre sem teclado');g.fill('#app .valor',v);T(g,'.ct:has-text("Lazer")');T(g,f'[data-a=forma][data-k={forma}]');B(g,'Salvar');g.clock.run_for(2500);g.wait_for_timeout(120)
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
     def nova(e,w=390):
