@@ -35,3 +35,10 @@ jobs:
             FIREBASE_SA
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+      - name: Conferir se o servidor responde
+        if: steps.seg.outputs.tem == 'sim'
+        run: |
+          u=$(grep -oE "https://[^']+/avisar" www/js/push-cfg.js); echo "$u"
+          for t in 1 2 3 4 5 6; do curl -fsS "${u%avisar}" | grep -q dindin-push && ok=1 && break; sleep 10; done
+          [ -n "$ok" ] || { echo "::error::O servidor não respondeu em ${u%avisar}"; exit 1; }
+          [ "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$u")" = 401 ] && echo "Servidor no ar e fechado para quem não tem login"

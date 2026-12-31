@@ -20,7 +20,7 @@ with sync_playwright() as p:
     T(g,'[data-t=tetos]');g.evaluate('NEGA=1');T(g,'[data-at]');T(g,'[data-at]');g.wait_for_timeout(100);eq(g.is_checked('[data-at]'),False,'sem permissão não liga')
     # teto que veio do outro celular: oferece ligar, e avisa o que o outro cruzou enquanto o servidor não está ligado
     e=json.loads(json.dumps(z));e['eu']='p2';e['cartoes'][0]['teto']=100000;e['itens']=[dict(id='x',t='g',v=72000,cat='c-lazer',forma='cartao',cartao='i',p='p1',data='2027-01-15',n=1,k0=1,ini='2027-02',em=5,q='p1')];e['marcas']=[dict(id='tn|i|2027-02',on=False,nivel=70,v=100000,em=6,q='p1',mudo=False)];e['cfg']['lem']={'teto':True}
-    g=nova(e);g.clock.run_for(3000);g.wait_for_timeout(100);eq(g.evaluate('A'),[['Cartão Itaú: 72% do teto','Faltam 28% para bater o teto.']],'mostra ao abrir');e['cfg']['lem']={};g=nova(e);eq('Avisos do teto' in tx(g,'dialog'),True,'oferece');foto(g,'teto_oferta');D(g,'Quero receber');g.wait_for_timeout(100);eq(E_(g)['cfg']['lem']['teto'],True,'aceitou')
+    g=nova(e);eq(g.evaluate('A'),[],'a notificação já veio pelo servidor');eq('72% do teto' in g.inner_text('body').replace('\xa0',' '),True,'mensagem ao abrir');e['cfg']['lem']={};g=nova(e);eq('Avisos do teto' in tx(g,'dialog'),True,'oferece');foto(g,'teto_oferta');D(g,'Quero receber');g.wait_for_timeout(100);eq(E_(g)['cfg']['lem']['teto'],True,'aceitou')
     e['cfg']=dict(tema='escuro',lem=dict(teto=True));g=nova(e);foto(g,'teto_escuro');g=nova(e,320);larg(g,'320 inicio');T(g,'[data-t=tetos]');larg(g,'320 tetos')
     b.close()
 print('ok',OK[0]);print('\n'.join(ERR) or 'sem falhas')
