@@ -53,6 +53,16 @@ service cloud.firestore {
           && request.resource.data.s == request.time;
         allow delete: if membro(e);
       }
+
+      // Fotos dos gastos. A data 'ate' diz ao servidor quando conferir se já pode apagar.
+      match /fotos/{f} {
+        allow read, delete: if membro(e);
+        allow create, update: if membro(e)
+          && request.resource.data.keys().hasOnly(['b', 'item', 'ate'])
+          && request.resource.data.b is bytes && request.resource.data.b.size() < 900000
+          && request.resource.data.item is string && request.resource.data.item.size() < 60
+          && request.resource.data.ate is timestamp && request.resource.data.ate < request.time + duration.value(92, 'd');
+      }
     }
 
     // O nome do documento é o resumo (SHA-256) do código. Não dá para listar.

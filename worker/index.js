@@ -43,6 +43,31 @@ async function doc(proj, tok, caminho) {
   return (await r.json()).fields || {};
 }
 
+// Uma vez por dia: apaga as fotos vencidas. Quem manda é o gasto: se ele diz que a foto foi mantida, ela fica e é conferida de novo em uma semana.
+const DIA = 864e5, PRAZO = 90 * DIA;
+export function destino(foto, item, agora) {
+  if (!item) return 0;
+  const f = (item.fotos || []).find(x => x.id === foto);
+  if (!f || (item.del && item.del < agora - 30 * DIA)) return 0;
+  if (f.m) return agora + 7 * DIA;
+  return f.em + PRAZO > agora ? Math.min(f.em, agora) + PRAZO : 0;
+}
+export async function limpa(env, agora = Date.now()) {
+  const proj = env.PROJECT_ID, tok = await acesso(JSON.parse(env.FIREBASE_SA)), u = await doc(proj, tok, "unico/espaco"), R = { apagadas: 0, mantidas: 0 };
+  if (!u) return R;
+  const raiz = `projects/${proj}/databases/(default)/documents`, esp = `${raiz}/espacos/${u.eid.stringValue}`;
+  const pede = async (onde, corpo) => { const r = await fetch(`https://firestore.googleapis.com/v1/${onde}`, { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" }, body: JSON.stringify(corpo) }); if (!r.ok) throw new Error("firestore " + r.status); return r.json(); };
+  for (let volta = 0; volta < 10; volta++) {
+    const L = (await pede(esp + ":runQuery", { structuredQuery: { from: [{ collectionId: "fotos" }], select: { fields: [{ fieldPath: "item" }] }, where: { fieldFilter: { field: { fieldPath: "ate" }, op: "LESS_THAN", value: { timestampValue: new Date(agora).toISOString() } } }, limit: 100 } })).filter(x => x.document).map(x => x.document);
+    if (!L.length) break;
+    const nome = d => `${esp}/dados/itens_${encodeURIComponent(d.fields.item.stringValue)}`, itens = {};
+    for (const x of await pede(raiz + ":batchGet", { documents: [...new Set(L.map(nome))] })) if (x.found) itens[x.found.name] = JSON.parse(x.found.fields.j.stringValue);
+    await pede(raiz + ":commit", { writes: L.map(d => { const ate = destino(d.name.split("/").pop(), itens[nome(d)], agora); if (!ate) { R.apagadas++; return { delete: d.name }; } R.mantidas++; return { update: { name: d.name, fields: { ate: { timestampValue: new Date(ate).toISOString() } } }, updateMask: { fieldPaths: ["ate"] } }; }) });
+    if (L.length < 100) break;
+  }
+  return R;
+}
+
 export function texto({ tipo, nome, nivel, pct, quem }) {
   const p = Number.isInteger(pct) && pct >= nivel && pct < 100 ? pct : nivel;
   const alvo = tipo === "geral" ? "Teto do dia a dia" : "Cartão " + nome, por = quem ? ` Último gasto lançado por ${quem}.` : "";
@@ -50,6 +75,7 @@ export function texto({ tipo, nome, nivel, pct, quem }) {
 }
 
 export default {
+  async scheduled(ev, env, ctx) { ctx.waitUntil(limpa(env).then(r => console.log("fotos", JSON.stringify(r)))); },
   async fetch(req, env) {
     if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
     const u = new URL(req.url);

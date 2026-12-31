@@ -5,3 +5,7 @@ workers_dev = true
 
 [vars]
 PROJECT_ID = "dindin-ad738"
+
+# todo dia às 4h de Brasília: apaga as fotos vencidas
+[triggers]
+crons = ["0 7 * * *"]
