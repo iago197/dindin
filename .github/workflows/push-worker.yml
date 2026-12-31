@@ -25,11 +25,36 @@ jobs:
           if [ -n "$f" ]; then echo "::warning::Servidor ainda não publicado. Faltam os segredos:$f"; exit 0; fi
           echo "$C" | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['client_email'] and d['private_key'] and d['project_id']=='dindin-ad738'" 2>/dev/null || { echo "::error::FIREBASE_SA não é a chave da conta de serviço do projeto dindin-ad738"; exit 1; }
           echo "tem=sim" >> "$GITHUB_OUTPUT"
+      - name: Conferir o acesso da Cloudflare
+        id: cf
+        if: steps.seg.outputs.tem == 'sim'
+        env:
+          A: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          B: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          # aceita o token colado com espaços ou com o comando de teste da Cloudflare em volta, e nunca o mostra
+          python3 - <<'PY'
+          import json, os, re, urllib.request, urllib.error
+          a, b = os.environ['A'].strip(), os.environ['B'].strip()
+          m = re.search(r'Bearer\s+([\w-]{30,})', a) or re.search(r'\b(cf[a-z]*_[\w-]{30,})', a) or re.fullmatch(r'([\w-]{30,})', a)
+          c = re.search(r'(?<![0-9a-f])[0-9a-f]{32}(?![0-9a-f])', b)
+          if m: print('::add-mask::' + m[1])
+          if c: print('::add-mask::' + c[0])
+          if not m: raise SystemExit('::error::CLOUDFLARE_API_TOKEN não contém um token')
+          if not c: raise SystemExit('::error::CLOUDFLARE_ACCOUNT_ID não tem 32 letras e números')
+          def pede(u):
+              try: return json.load(urllib.request.urlopen(urllib.request.Request('https://api.cloudflare.com/client/v4/' + u, headers={'Authorization': 'Bearer ' + m[1], 'User-Agent': 'dindin'}), timeout=20))
+              except urllib.error.HTTPError as e: return {'success': False, 'http': e.code}
+          r = pede(f'accounts/{c[0]}/workers/scripts')
+          if not r.get('success'): raise SystemExit(f"::error::A Cloudflare recusou o token para esta conta (código {r.get('http')})")
+          print('Token aceito para a conta')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as o: o.write(f'tok={m[1]}\nconta={c[0]}\n')
+          PY
       - uses: cloudflare/wrangler-action@v3
         if: steps.seg.outputs.tem == 'sim'
         with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          apiToken: ${{ steps.cf.outputs.tok }}
+          accountId: ${{ steps.cf.outputs.conta }}
           workingDirectory: worker
           secrets: |
             FIREBASE_SA
