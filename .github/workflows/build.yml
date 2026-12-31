@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci
-      - run: pip install -q playwright
+      - run: pip install -q playwright pillow
       - name: Regras de acesso, sincronização e dois celulares
         run: npx --yes firebase-tools@14 emulators:exec --project dindin-ad738 "node --test --test-concurrency=1 testes/nuvem.test.js && python3 testes/dois.py"
 
