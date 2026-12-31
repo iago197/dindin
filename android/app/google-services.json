@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "539180868499",
+    "project_id": "dindin-ad738",
+    "storage_bucket": "dindin-ad738.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:539180868499:android:36d4dfa492d1efe7a4fe66",
+        "android_client_info": {
+          "package_name": "com.iagoanper.dindin"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAloL65Idbhk0rkusdr6ou3xCaEQAXQdsk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
